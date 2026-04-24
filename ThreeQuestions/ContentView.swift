@@ -9,53 +9,46 @@ import SwiftUI
 import SwiftData
 
 struct ContentView: View {
-    @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
+
+    @State private var selectedTab: Tab = .today
+
+    enum Tab {
+        case today, history, achievements, settings
+    }
 
     var body: some View {
-        NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
-                    }
+        TabView(selection: $selectedTab) {
+            TodayView()
+                .tabItem {
+                    Label("Today", systemImage: "sun.horizon")
                 }
-                .onDelete(perform: deleteItems)
-            }
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                }
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
-                    }
-                }
-            }
-        } detail: {
-            Text("Select an item")
-        }
-    }
+                .tag(Tab.today)
 
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
+            HistoryView()
+                .tabItem {
+                    Label("History", systemImage: "calendar")
+                }
+                .tag(Tab.history)
 
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
-            }
+            AchievementsView()
+                .tabItem {
+                    Label("Achievements", systemImage: "trophy.fill")
+                }
+                .tag(Tab.achievements)
+
+            SettingsView()
+                .tabItem {
+                    Label("Settings", systemImage: "bell")
+                }
+                .tag(Tab.settings)
         }
+        .tint(Color("Terracotta"))
     }
 }
 
 #Preview {
+    let config = ModelConfiguration(isStoredInMemoryOnly: true)
+    let container = try! ModelContainer(for: DailyEntry.self, configurations: config)
     ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
+        .modelContainer(container)
 }
